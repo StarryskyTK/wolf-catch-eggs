@@ -8,11 +8,9 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: radial-gradient(circle at 50% 20%, #2b3a55 0%, #141c2b 70%);
+    width: 100vw;
+    height: 100vh;
+    background: #0d1420;
     font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
     color: #fff;
     overflow: hidden;
@@ -20,14 +18,14 @@
   }
   .game-wrapper {
     position: relative;
-    width: 100%;
-    max-width: 800px;
-    margin: 10px;
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0,0,0,.55), 0 0 0 3px rgba(255,255,255,.08);
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  canvas { display: block; width: 100%; height: auto; touch-action: none; }
+  .stage { position: relative; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
   #hud {
     position: absolute; top: 0; left: 0; right: 0;
@@ -113,6 +111,7 @@
 </head>
 <body>
 <div class="game-wrapper">
+ <div class="stage" id="stage">
   <canvas id="gameCanvas" width="800" height="600"></canvas>
 
   <div id="hud" class="hidden">
@@ -152,6 +151,7 @@
     <p id="newBest" style="color:#ff8a65;font-weight:800;display:none">🏆 新纪录！</p>
     <button id="restartBtn">再玩一次</button>
   </div>
+ </div>
 </div>
 
 <script>
@@ -749,11 +749,66 @@
     const bob = wolf.running > 0 ? Math.abs(Math.sin(wolf.running)) * 5 : 0;
     ctx.translate(0, -bob);
     ctx.scale(wolf.scale, wolf.scale);
+
+    // 脚下阴影
     ctx.fillStyle = 'rgba(0,0,0,.18)';
     ctx.beginPath(); ctx.ellipse(0, 34, 34, 9, 0, 0, Math.PI*2); ctx.fill();
-    ctx.font = '72px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🐺', 0, 0);
+
+    // 尾巴（实心灰）
+    ctx.fillStyle = '#6d7c8a';
+    ctx.beginPath();
+    ctx.moveTo(-16, 8);
+    ctx.quadraticCurveTo(-44, 2, -40, -20);
+    ctx.quadraticCurveTo(-30, -6, -12, -2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e8edf2';
+    ctx.beginPath();
+    ctx.moveTo(-40, -20); ctx.quadraticCurveTo(-44, -6, -32, -4);
+    ctx.quadraticCurveTo(-38, -12, -40, -20); ctx.fill();
+
+    // 身体（实心灰，白色肚皮）
+    ctx.fillStyle = '#7b8b9a';
+    ctx.beginPath(); ctx.ellipse(0, 8, 24, 22, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#e8edf2';
+    ctx.beginPath(); ctx.ellipse(4, 14, 15, 14, 0, 0, Math.PI*2); ctx.fill();
+
+    // 腿
+    ctx.fillStyle = '#5f6d7a';
+    ctx.fillRect(-18, 22, 11, 14);
+    ctx.fillRect(8, 22, 11, 14);
+    ctx.fillStyle = '#4a5661';
+    ctx.fillRect(-19, 33, 13, 5);
+    ctx.fillRect(7, 33, 13, 5);
+
+    // 头（实心灰）
+    ctx.fillStyle = '#7b8b9a';
+    ctx.beginPath(); ctx.arc(2, -18, 20, 0, Math.PI*2); ctx.fill();
+    // 耳朵（三角）
+    ctx.fillStyle = '#5f6d7a';
+    ctx.beginPath();
+    ctx.moveTo(-14, -30); ctx.lineTo(-18, -50); ctx.lineTo(-2, -34); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(14, -32); ctx.lineTo(16, -50); ctx.lineTo(2, -34); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#c9a9b6';
+    ctx.beginPath();
+    ctx.moveTo(-13, -32); ctx.lineTo(-16, -44); ctx.lineTo(-6, -34); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(13, -34); ctx.lineTo(14, -44); ctx.lineTo(6, -34); ctx.closePath(); ctx.fill();
+    // 口鼻（白色）
+    ctx.fillStyle = '#f5f7fa';
+    ctx.beginPath(); ctx.ellipse(6, -12, 16, 11, 0, 0, Math.PI*2); ctx.fill();
+    // 鼻子
+    ctx.fillStyle = '#263238';
+    ctx.beginPath(); ctx.ellipse(20, -14, 4.5, 3.5, 0, 0, Math.PI*2); ctx.fill();
+    // 眼睛
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-2, -22, 5, 0, Math.PI*2); ctx.arc(12, -22, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#263238';
+    ctx.beginPath(); ctx.arc(-1, -22, 2.6, 0, Math.PI*2); ctx.arc(13, -22, 2.6, 0, Math.PI*2); ctx.fill();
+    // 嘴
+    ctx.strokeStyle = '#5f6d7a'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(18, -10); ctx.quadraticCurveTo(12, -5, 7, -9); ctx.stroke();
+
     ctx.restore();
 
     // 目标站位指示光圈
@@ -797,6 +852,18 @@
     drawEffects();
     ctx.restore();
   }
+
+  // ---------- 全屏自适应：按 800×600 比例缩放并居中 ----------
+  const stage = $('stage');
+  function resize() {
+    const availW = window.innerWidth, availH = window.innerHeight;
+    const scale = Math.min(availW / W, availH / H);
+    const w = Math.floor(W * scale), h = Math.floor(H * scale);
+    stage.style.width = w + 'px';
+    stage.style.height = h + 'px';
+  }
+  window.addEventListener('resize', resize);
+  resize();
 
   let last = performance.now();
   function loop(now) {
